@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Percentile Calculator</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/mdb-ui-kit/7.1.0/mdb.min.css" rel="stylesheet"/>
+    <style>
+        body { background-color: #f0f2f5; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .app-card { max-width: 450px; margin: 40px auto; border-radius: 1.5rem; border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .header { background: #1266f1; color: white; padding: 2rem; border-radius: 1.5rem 1.5rem 0 0; text-align: center; }
+        .result-box { display: none; margin-top: 2rem; padding: 1.5rem; border-radius: 1rem; background: #e8f0fe; text-align: center; }
+        .percentile-num { font-size: 3.5rem; font-weight: 800; color: #1266f1; display: block; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card app-card">
+        <div class="header">
+            <h1 class="h4 mb-1">Local Wealth Rank</h1>
+            <p class="small mb-0 opacity-75">Compare your income to your neighbors</p>
+        </div>
+        <div class="card-body p-4">
+            
+            <div class="mb-4">
+                <label class="form-label small fw-bold">Annual Income</label>
+                <div class="input-group">
+                    <span class="input-group-text">Amount</span>
+                    <input type="number" id="income" class="form-control form-control-lg" placeholder="1000000">
+                </div>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-6">
+                    <label class="form-label small fw-bold">Currency</label>
+                    <select id="currency" class="form-select">
+                        <option value="INR">INR (₹)</option>
+                        <option value="USD">USD ($)</option>
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-bold">Country</label>
+                    <select id="country" class="form-select">
+                        <option value="IND">India</option>
+                        <option value="USA">United States</option>
+                        <option value="GBR">United Kingdom</option>
+                        <option value="ARE">UAE</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="btn btn-primary btn-lg w-100 py-3 shadow-0" onclick="calculate()">
+                Calculate My Percentile
+            </button>
+
+            <div id="result" class="result-box">
+                <span class="small text-muted">You are in the top</span>
+                <span class="percentile-num"><span id="val">0</span>%</span>
+                <span class="small text-muted">of earners in your country</span>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * Using World Bank PIP 2021 PPP Thresholds (Interpolated)
+ * Value represents daily PPP dollars required to reach that top %
+ */
+const thresholds = {
+    "IND": { top1: 65, top5: 25, top10: 16, top25: 9, top50: 5 },
+    "USA": { top1: 450, top5: 280, top10: 190, top25: 110, top50: 65 },
+    "GBR": { top1: 320, top5: 190, top10: 140, top25: 85, top50: 55 },
+    "ARE": { top1: 400, top5: 250, top10: 170, top25: 100, top50: 60 }
+};
+
+// 2026 PPP and FX Rates
+const FX_RATES = { "INR": 92.0, "USD": 1.0 };
+const PPP_CONVERSION = { "IND": 23.2, "USA": 1.0, "GBR": 0.7, "ARE": 2.1 };
+
+function calculate() {
+    const income = parseFloat(document.getElementById('income').value);
+    const country = document.getElementById('country').value;
+    const curr = document.getElementById('currency').value;
+
+    if (!income) return alert("Enter your income");
+
+    // 1. Convert to Daily Income in its own currency
+    let dailyLocal = income / 365;
+
+    // 2. Convert to Daily PPP Dollars
+    // PPP = Local Currency / PPP Factor
+    let dailyPPP;
+    if (curr === "USD") {
+        // If they entered USD, we convert to local currency first, then apply PPP
+        let localEquivalent = dailyLocal * FX_RATES["INR"]; // Assuming INR context if USD input
+        dailyPPP = localEquivalent / PPP_CONVERSION[country];
+    } else {
+        dailyPPP = dailyLocal / PPP_CONVERSION[country];
+    }
+
+    // 3. Find Percentile
+    const countryThresholds = thresholds[country];
+    let rank = 90; // Default (Bottom 10%)
+
+    if (dailyPPP >= countryThresholds.top1) rank = 1;
+    else if (dailyPPP >= countryThresholds.top5) rank = 5;
+    else if (dailyPPP >= countryThresholds.top10) rank = 10;
+    else if (dailyPPP >= countryThresholds.top25) rank = 25;
+    else if (dailyPPP >= countryThresholds.top50) rank = 50;
+
+    // Show result
+    document.getElementById('val').innerText = rank;
+    document.getElementById('result').style.display = 'block';
+}
+</script>
+
+</body>
+</html>
